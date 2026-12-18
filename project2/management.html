@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plant Care Tracker </title>
+    <link rel="stylesheet" href="css/headerstyle.css">
+    <link rel="stylesheet" href="css/management.css">
+</head>
+
+<body>
+    <!-- Header and navigation -->
+    <header>
+        <h1>Plant Care Tracker</h1>
+        <nav>
+            <ul>
+                <li><a href="login.html">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <section id='addPlant'>
+            <h2 id='addPlantTitle'>Add a new plant</h2>
+            <form class='box' id='addPlantForm'>
+                <input type='hidden' id='plantId' name='plantId'>
+                <div class='fields'>
+                    <div>
+                        <label for='name'>Plant name</label>
+                        <input type='text' id='name' name='plantName' placeholder='Ex. Vase Rose'>
+                    </div>
+
+                    <div>
+                        <label for='type'>Plant type</label>
+                        <select id="type" name="type" required>
+                            <option value=''>Choose a plant type</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for='location'>Location</label>
+                        <input type='text' id='location' name='location' list='locationOptions'
+                            placeholder='Ex. Kitchen table' required>
+                        <datalist id='locationOptions'></datalist>
+                    </div>
+
+                    <div>
+                        <label for='lastWatered'>Last watering date</label>
+                        <input type='date' id='lastWatered' name='lastWatered' required>
+                    </div>
+                </div>
+                <div class='formButtons'>
+                    <button type='submit' id='plantSubmit'>Add plant</button>
+                    <button type='button' class='secondaryButton' id='addPlantCancel'>Cancel edit</button>
+                </div>
+                <p class='formMessage' id='addPlantFormMessage' role='status'></p>
+            </form>
+        </section>
+        <section id='addPlantType'>
+            <h2 id='addPlantTypeTitle'>Add a new plant type</h2>
+            <form class='box' id='addPlantTypeForm'>
+                <input type='hidden' id='plantTypeId' name='plantTypeId'>
+                <div class='fields'>
+                    <div>
+                        <label for='plantTypeName'>Plant Type Name</label>
+                        <input type='text' id='plantTypeName' name='plantTypeName' placeholder='Ex. Hybrid Tea Rose'>
+                    </div>
+
+                    <div>
+                        <label for='wateringFrequency'>How often to water (in days)</label>
+                        <input type='number' id='wateringFrequency' name='wateringFrequency' placeholder='Ex. 3' min="1" required>
+                    </div>
+                </div>
+                <div class='formButtons'>
+                    <button type='submit' id='plantTypeSubmit'>Add plant type</button>
+                    <button type='button' class='secondaryButton' id='addPlantTypeCancel'>Cancel edit</button>
+                </div>
+                <p class='formMessage' id='addPlantTypeFormMessage' role='status'></p>
+            </form>
+        </section>
+        <!-- <p>Add a plant</p>
+        <form>
+            <label for="name">Plant Name:</label>
+            <input type="text" id="name" name="name">
+            <label for="type">Plant Type:</label>
+            <select></select>
+            <label for="location">Location of Plant:</label>
+            <select></select>
+        </form>
+        <br>
+        <p>Add a plant type</p>
+        <form>
+            <label for="typename">Plant Type Name:</label>
+            <input type="text" id="name" name="typename">
+            <label for="wateringfrequency">Watering Frequency (in days):</label>
+            <input type="number">
+            <select></select>
+        </form> -->
+
+    </main>
+</body>
+
+</html>

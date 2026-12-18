@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <header>
+        <h1>Student Database</h1>
+    </header>
+    <form>
+        <label for="name">Student's name:</label>
+        <input id="name" type="text">
+        <br>
+        <label for="grade">Student's grade:</label>
+        <input id="grade" type="number">
+    </form>
+    <button id="push" type="button">Push Data</button>
+    <button id="get" type="button">Get Data</button>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAMFB0NTZV8uPfH4VuWyj8EsXPTGBiOzP0",
+            authDomain: "myproject-87693.firebaseapp.com",
+            projectId: "myproject-87693",
+            storageBucket: "myproject-87693.firebasestorage.app",
+            messagingSenderId: "1004356295727",
+            appId: "1:1004356295727:web:9240adee5c262074453ada"
+        };
+        // Connect to Firebase
+        firebase.initializeApp(firebaseConfig);
+
+        page.auth.onAuthStateChanged(user => {
+            if (!user) {
+                window.location.href = "login.html";
+            }
+        });
+
+        // Connect to Firestore
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        const name = document.getElementById('name');
+        const grade = document.getElementById('grade');
+        const push = document.getElementById('push');
+        const get = document.getElementById('get');
+        // Check if the user is logged in; if not, redirect to the login
+        page.auth.onAuthStateChanged(user => {
+            if (!user) {
+                window.location.href = "login.html";
+            }
+        });
+        push.addEventListener('click', async function (event) {
+
+            try {
+
+                const docRef = await db.collection('students').add({
+                    name: name.value, // assuming you declared name and have user name input inside it
+                    grade: grade.value, //assuming you declared grade and have grade retrived by user inside it
+                    pass: grade.value > 50 ? 'pass' : 'fail'
+                });
+
+                alert('Your data saved successfully');
+
+            } catch (error) {
+
+                console.error("Firebase error:", error);
+                alert("Could not save your data.");
+
+            }
+
+        });
+        get.addEventListener('click', async function (event) {
+
+            try {
+
+                const snapshot = await db.collection('students').get();
+
+                snapshot.forEach(doc => {
+
+                    console.log(`Name: ${doc.data().name}
+                    Grade: ${doc.data().grade}
+                    Pass: ${doc.data().pass}`);
+                });
+
+            } catch (error) {
+
+                console.error("Firebase error:", error);
+                alert("Could not retrieve your data.");
+
+            }
+
+        });
+    </script>
+</body>
+
+</html>
