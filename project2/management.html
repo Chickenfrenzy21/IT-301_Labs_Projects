@@ -98,6 +98,7 @@
         const db = firebase.firestore();
         const auth = firebase.auth();
         let currentUser = null;
+        let editLastWatered = null;
         const plantForm = document.getElementById('addPlantForm');
         const plantNameInput = document.getElementById('name');
         const plantTypeSelect = document.getElementById('type');
@@ -111,6 +112,9 @@
         const frequencyInput = document.getElementById('wateringFrequency');
         const plantTypeMessage = document.getElementById('addPlantTypeFormMessage');
         const plantTypeCancel = document.getElementById('addPlantTypeCancel');
+        const plantTitle = document.getElementById('addPlantTitle');
+        const plantIdInput = document.getElementById('plantId');
+        const plantSubmit = document.getElementById('plantSubmit');
         let plantTypes = [];
 
         function showMessage(element, text, isError) {
@@ -120,6 +124,23 @@
             } else {
                 element.style.color = 'darkgreen'
             }
+        }
+
+        async function loadPlantForEdit(plantId) {
+            const doc = await db.collection('plants').doc(plantId).get();
+            if (!doc.exists) {
+                showMessage(plantMessage, 'Plant could not be found.', true);
+                return;
+            }
+            const data = doc.data();
+            plantIdInput.value = doc.id;
+            plantNameInput.value = data.name;
+            plantTypeSelect.value = data.typeId;
+            locationInput.value = data.location;
+            editLastWatered = data.lastWatered.toDate();
+            lastWaterInput.parentElement.style.display = 'none';
+            plantTitle.textContent = 'Edit plant';
+            plantSubmit.textContent = 'Save changes';
         }
 
             function calculateNextWatering(lastWatered, frequency) {
@@ -272,6 +293,10 @@
                 try {
                     await loadPlantTypes();
                     await loadLocations();
+                    const editId = new URLSearchParams(window.location.search).get('edit');
+                    if (editId) {
+                        await loadPlantForEdit(editId);
+                    }
                 } catch (error) {
                     console.log(error.code, error.message);
                     showMessage(plantMessage, 'Could not load your saved data.', true);

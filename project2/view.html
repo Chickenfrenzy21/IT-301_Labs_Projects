@@ -125,6 +125,15 @@
 
         let allPlants = [];
 
+        function showMessage(element, text, isError) {
+            element.textContent = text;
+            if (isError) {
+                element.style.color = 'darkred';
+            } else {
+                element.style.color = 'darkgreen'
+            }
+        }
+
         function dayOf(date) {
             return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
         }
@@ -283,12 +292,16 @@
 
             const actions = document.createElement('td');
             actions.className = 'rowButtons';
-            ['Water today', 'Edit'].forEach((label) => {
+            ['Edit'].forEach((label) => {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.textContent = label;
                 actions.appendChild(button);
             });
+            addButton(actions, 'Edit', 'secondaryButton', () => {
+                window.location.href = 'management.html?edit=' + plant.id;
+            });
+            addButton(actions, 'Water Plant', '', () => waterPlant(plant));
             addButton(actions, 'Delete', 'deleteButton', () => deletePlant(plant));
             row.appendChild(actions);
             plantRows.appendChild(row);
@@ -343,6 +356,24 @@
             } catch (error) {
                 console.log(error.code, error.message);
                 showMessage(viewMessage, 'Failed to delete plant. Please try again.');
+            }
+        }
+
+        async function waterPlant(plant) {
+            const now = new Date();       
+            const lastWatered = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const nextWatering = new Date(lastWatered);
+            nextWatering.setDate(nextWatering.getDate() + plant.wateringFrequency);
+            try {
+                await db.collection('plants').doc(plant.id).update({
+                    lastWatered: lastWatered,
+                    nextWatering: nextWatering
+                });
+                showMessage(viewMessage, plant.name + ' was watered.', false);
+                await refreshPage();
+            } catch (error) {
+                console.log(error);
+                showMessage(viewMessage, 'Failed to water the plant. Please try again.', true);
             }
         }
 
