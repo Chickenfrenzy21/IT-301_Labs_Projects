@@ -249,19 +249,22 @@
                     showMessage(plantMessage, 'Please enter the location of the plant.', true);
                     return;
                 }
-                if (lastWateredText === '') {
-                    showMessage(plantMessage, 'Please enter the last watering date of the plant.', true);
-                    return;
-                }
-
-                const lastWatered = new Date(lastWateredText);
+                let lastWatered;
+                if (plantId === '') {
+                    if (lastWateredText === '') {
+                        showMessage(plantMessage, 'Please enter the last watering date of the plant.', true);
+                        return;
+                    }
+                lastWatered = new Date(lastWateredText);
                 const today = new Date();
-                today.setHours(0, 0, 0, 0); //To ensure entered dates don't have hours entered, as this was causing issues.
+                today.setHours(0, 0, 0, 0);
                 if (lastWatered > today) {
                     showMessage(plantMessage, 'The last watering date cannot be in the future.', true);
                     return;
                 }
-
+            } else {
+                lastWatered = editLastWatered;
+            }
                 const type = plantTypes.find((t) => t.id === typeId);
 
                 try {

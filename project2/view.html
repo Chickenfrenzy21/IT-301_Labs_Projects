@@ -292,13 +292,7 @@
 
             const actions = document.createElement('td');
             actions.className = 'rowButtons';
-            ['Edit'].forEach((label) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.textContent = label;
-                actions.appendChild(button);
-            });
-            addButton(actions, 'Edit', 'secondaryButton', () => {
+            addButton(actions, 'Edit', '', () => {
                 window.location.href = 'management.html?edit=' + plant.id;
             });
             addButton(actions, 'Water Plant', '', () => waterPlant(plant));
