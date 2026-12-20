@@ -5,24 +5,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Plant Care Tracker </title>
-    <link rel="stylesheet" href="css/headerstyle.css">
+    <link rel="stylesheet" href="css/sharedstyle.css">
     <link rel="stylesheet" href="css/management.css">
 </head>
 
 <body>
-    <!-- Header and navigation -->
     <header>
         <h1>Plant Care Tracker</h1>
         <nav>
             <ul>
-                <li><a href="login.html">Logout</a></li>
+                <li><a href="view.html">View my Plants</a></li>
             </ul>
         </nav>
     </header>
     <main>
         <section id='addPlant'>
             <h2 id='addPlantTitle'>Add a new plant</h2>
-            <form class='box' id='addPlantForm'>
+            <form class='box' id='addPlantForm' novalidate>
                 <input type='hidden' id='plantId' name='plantId'>
                 <div class='fields'>
                     <div>
@@ -58,7 +57,7 @@
         </section>
         <section id='addPlantType'>
             <h2 id='addPlantTypeTitle'>Add a new plant type</h2>
-            <form class='box' id='addPlantTypeForm'>
+            <form class='box' id='addPlantTypeForm' novalidate>
                 <input type='hidden' id='plantTypeId' name='plantTypeId'>
                 <div class='fields'>
                     <div>
@@ -68,7 +67,8 @@
 
                     <div>
                         <label for='wateringFrequency'>How often to water (in days)</label>
-                        <input type='number' id='wateringFrequency' name='wateringFrequency' placeholder='Ex. 3' min="1" required>
+                        <input type='number' id='wateringFrequency' name='wateringFrequency' placeholder='Ex. 3' min="1"
+                            required>
                     </div>
                 </div>
                 <div class='formButtons'>
@@ -78,26 +78,214 @@
                 <p class='formMessage' id='addPlantTypeFormMessage' role='status'></p>
             </form>
         </section>
-        <!-- <p>Add a plant</p>
-        <form>
-            <label for="name">Plant Name:</label>
-            <input type="text" id="name" name="name">
-            <label for="type">Plant Type:</label>
-            <select></select>
-            <label for="location">Location of Plant:</label>
-            <select></select>
-        </form>
-        <br>
-        <p>Add a plant type</p>
-        <form>
-            <label for="typename">Plant Type Name:</label>
-            <input type="text" id="name" name="typename">
-            <label for="wateringfrequency">Watering Frequency (in days):</label>
-            <input type="number">
-            <select></select>
-        </form> -->
-
     </main>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB4jTPFpYwtCkr746ra3LlftEkQRsMQdTg",
+            authDomain: "plantcaretracker-c56ba.firebaseapp.com",
+            projectId: "plantcaretracker-c56ba",
+            storageBucket: "plantcaretracker-c56ba.firebasestorage.app",
+            messagingSenderId: "888294703804",
+            appId: "1:888294703804:web:8c6d0f60ef931871b8c6b9"
+        };
+        // Connect to Firebase
+        firebase.initializeApp(firebaseConfig);
+
+        // Connect to Firestore
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        let currentUser = null;
+        const plantForm = document.getElementById('addPlantForm');
+        const plantNameInput = document.getElementById('name');
+        const plantTypeSelect = document.getElementById('type');
+        const locationInput = document.getElementById('location');
+        const locationOptions = document.getElementById('locationOptions');
+        const lastWaterInput = document.getElementById('lastWatered');
+        const plantMessage = document.getElementById('addPlantFormMessage');
+        const plantCancel = document.getElementById('addPlantCancel');
+        const plantTypeForm = document.getElementById('addPlantTypeForm');
+        const plantTypeNameInput = document.getElementById('plantTypeName');
+        const frequencyInput = document.getElementById('wateringFrequency');
+        const plantTypeMessage = document.getElementById('addPlantTypeFormMessage');
+        const plantTypeCancel = document.getElementById('addPlantTypeCancel');
+        let plantTypes = [];
+
+        function showMessage(element, text, isError) {
+            element.textContent = text;
+            if (isError) {
+                element.style.color = 'darkred';
+            } else {
+                element.style.color = 'darkgreen'
+            }
+        }
+
+            function calculateNextWatering(lastWatered, frequency) {
+                const next = new Date(lastWatered);
+                next.setDate(next.getDate() + frequency);
+                return next;
+            }
+
+            function fillPlantTypeDrop() {
+                plantTypeSelect.length = 1;
+                plantTypes.forEach((type) => {
+                    const option = document.createElement('option');
+                    option.value = type.id;
+                    option.textContent = type.name + ' (every ' + type.wateringFrequency + ' days)';
+                    plantTypeSelect.appendChild(option);
+                });
+            }
+
+            async function loadPlantTypes() {
+                const snapshot = await db.collection('plantTypes').where('uid', '==', currentUser.uid).get();
+                plantTypes = [];
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    plantTypes.push({
+                        id: doc.id,
+                        name: data.name,
+                        wateringFrequency: data.wateringFrequency
+                    });
+                });
+                fillPlantTypeDrop();
+            }
+
+            async function loadLocations() {
+                const snapshot = await db.collection('plants').where('uid', '==', currentUser.uid).get();
+                const locations = new Set();
+                snapshot.forEach((doc) => {
+                    locations.add(doc.data().location);
+                });
+                locationOptions.innerHTML = '';
+                locations.forEach((location) => {
+                    const option = document.createElement('option');
+                    option.value = location;
+                    locationOptions.appendChild(option);
+                });
+            }
+
+            plantTypeForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const name = plantTypeNameInput.value.trim();
+                const frequency = Number(frequencyInput.value);
+
+                if (name === '') {
+                    showMessage(plantTypeMessage, 'Please enter a plant type name.', true);
+                    return;
+                }
+
+                if (!(Number.isInteger(frequency)) || frequency < 1) {
+                    showMessage(plantTypeMessage, 'Watering frequency must in days, and must be a whole number of 1 or more.', true);
+                    return;
+                }
+
+                const duplicate = plantTypes.some((type) => type.name.toLowerCase() === name.toLowerCase());
+                if (duplicate) {
+                    showMessage(plantTypeMessage, 'That plant type already exists.', true);
+                    return;
+                }
+
+                try {
+                    await db.collection('plantTypes').add({
+                        name: name,
+                        wateringFrequency: frequency,
+                        uid: currentUser.uid
+                    });
+                    plantTypeForm.reset();
+                    showMessage(plantTypeMessage, name + ' was successfully added.', false);
+                    await loadPlantTypes();
+                } catch (error) {
+                    console.log(error.code, error.message);
+                    showMessage(plantTypeMessage, 'Failed to save the plant type. Please try again.', true);
+                }
+            });
+
+            plantTypeCancel.addEventListener('click', () => {
+                plantTypeForm.reset();
+                plantTypeMessage.textContent = '';
+            });
+
+            plantForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const name = plantNameInput.value.trim();
+                const typeId = plantTypeSelect.value;
+                const location = locationInput.value.trim();
+                const lastWateredText = lastWaterInput.value;
+
+                if (name === '') {
+                    showMessage(plantMessage, 'Please enter plant name.', true);
+                    return;
+                }
+                if (typeId === '') {
+                    showMessage(plantMessage, 'Please choose a plant type (if the list is empty, add a plant type using the form below first then try again).', true);
+                    return;
+                }
+                if (location === '') {
+                    showMessage(plantMessage, 'Please enter the location of the plant.', true);
+                    return;
+                }
+                if (lastWateredText === '') {
+                    showMessage(plantMessage, 'Please enter the last watering date of the plant.', true);
+                    return;
+                }
+
+                const lastWatered = new Date(lastWateredText);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0); //To ensure entered dates don't have hours entered, as this was causing issues.
+                if (lastWatered > today) {
+                    showMessage(plantMessage, 'The last watering date cannot be in the future.', true);
+                    return;
+                }
+
+                const type = plantTypes.find((t) => t.id === typeId);
+
+                try {
+                    await db.collection('plants').add({
+                        uid: currentUser.uid,
+                        name: name,
+                        typeId: type.id,
+                        typeName: type.name,
+                        location: location,
+                        wateringFrequency: type.wateringFrequency,
+                        lastWatered: lastWatered,
+                        nextWatering: calculateNextWatering(lastWatered, type.wateringFrequency)
+                    });
+                    plantForm.reset();
+                    showMessage(plantMessage, name + ' was successfully added.', false);
+                    await loadLocations();
+                } catch (error) {
+                    console.log(error.code, error.message);
+                    showMessage(plantMessage, 'Failed to save the plant. Please try again.', true);
+                }
+            });
+
+            plantCancel.addEventListener('click', () => {
+                plantForm.reset();
+                plantMessage.textContent = '';
+            });
+
+            async function startPage() {
+                try {
+                    await loadPlantTypes();
+                    await loadLocations();
+                } catch (error) {
+                    console.log(error.code, error.message);
+                    showMessage(plantMessage, 'Could not load your saved data.', true);
+                }
+            }
+            auth.onAuthStateChanged((user) => {
+                if(user) {
+                    currentUser = user;
+                    startPage();
+                } else {
+                    window.location.href = 'login.html';
+                }
+            })
+    </script>
 </body>
 
 </html>

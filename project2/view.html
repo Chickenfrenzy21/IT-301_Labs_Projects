@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Plants</title>
+    <link rel="stylesheet" href="css/sharedstyle.css">
+    <link rel="stylesheet" href="css/view.css">
+
+</head>
+<body>
+    <header>
+        <h1>Plant Care Tracker</h1>
+        <nav>
+            <ul>
+                <li><a href="management.html">Manage my plants</a></li>
+            </ul>
+        </nav>
+    </header>
+        <main>
+            <section id="summary">
+                <h2>Summary</h2>
+                <div class="stats">
+                    <div class="stat">
+                        <span class="statNumber" id="totalPlants">0</span>
+                    Total Plants</div>
+                    <div class="stat">
+                        <span class="statNumber" id="dueToday">0</span>
+                    Need water today</div>
+                    <div class="stat">
+                        <span class="statNumber" id="overduePlants">0</span>
+                    Overdue</div>
+                </div>
+            </section>
+
+            <section id="waterToday">
+                <h2>Water Today</h2>
+                <div class="box">
+                    <ul id="dueList"></ul>
+                    <p id="dueEmpty">No plants need water today.</p>
+                </div>
+            </section>
+            
+            <section id="filters">
+                <h2>Find a plant</h2>
+                <form class="box" id="filterForm">
+                    <div class="fields">
+                        <div>
+                            <label for="search">Search by name</label>
+                            <input type="search" id="search" name="search" placeholder="Ex. Vase Rose">
+                        </div>
+                    <div>
+                        <label for="filterLocation">Location</label>
+                        <select id="filterLocation" name="filterLocation">
+                            <option value="">All locations</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for='filterType'>Plant Type</label>
+                        <select id="filterType" name="filterType">
+                            <option value="">All plant types</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="formButtons">
+                    <button type="reset" class="secondaryButton" id="clearFilters">Clear filters</button>
+                </div>
+                </form>
+            </section>
+
+            <section id="plantList">
+                <h2>My plants</h2>
+                <div class="tableWrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Plant</th>
+                                <th>Type</th>
+                                <th>Location</th>
+                                <th>Water every</th>
+                                <th>Last watered</th>
+                                <th>Next watering</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="plantRows"></tbody>
+                    </table>
+                </div>
+                <p id="plantsEmpty">No plants yet. Add your first plant to get started.</p>
+                <p class="formMessage" id="viewMessage" role="status"></p>
+            </section>
+        </main>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB4jTPFpYwtCkr746ra3LlftEkQRsMQdTg",
+            authDomain: "plantcaretracker-c56ba.firebaseapp.com",
+            projectId: "plantcaretracker-c56ba",
+            storageBucket: "plantcaretracker-c56ba.firebasestorage.app",
+            messagingSenderId: "888294703804",
+            appId: "1:888294703804:web:8c6d0f60ef931871b8c6b9"
+        };
+        // Connect to Firebase
+        firebase.initializeApp(firebaseConfig);
+
+        // Connect to Firestore
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        let currentUser = null;
+
+        const totalPlants = document.getElementById('totalPlants');
+        const dueToday = document.getElementById('dueToday');
+        const overduePlants = document.getElementById('overduePlants');
+        const dueEmpty = document.getElementById('dueEmpty');
+        const filterForm = document.getElementById('filterForm');
+        const searchInput = document.getElementById('search');
+        const filterLocation = document.getElementById('filterLocation');
+        const filterType = document.getElementById('filterType');
+        const plantRows = document.getElementById('plantRows');
+        const plantsEmpty = document.getElementById('plantsEmpty');
+        const viewMessage = document.getElementById('viewMessage');
+
+        let allPlants = [];
+
+        function dayOf(date) {
+            return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+        }
+
+        function formatDate(date) {
+            return dayOf(date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric'});
+        }
+
+        function daysText(count) {
+            if (count === 1) {
+                return count + ' day';
+            } else {
+                return count + ' days';
+            }
+        }
+
+        function statusText(plant) {
+            const days = daysUntil(plant.nextWatering);
+            if (days < 0) {
+                return 'Overdue by ' + daysText(-days)
+            }
+            if (days === 0) {
+                return 'Water today';
+            }
+            return 'In ' + daysText(days);
+        }
+
+        function daysUntil(date) {
+            const targetDate = dayOf(date);
+            const currentDate = new Date();
+            currentDate.setHours(0, 0, 0, 0);
+
+            let daysDifference = 0;
+
+            while (currentDate < targetDate) {
+                currentDate.setDate(currentDate.getDate() + 1);
+                daysDifference++;
+            }
+
+            while (currentDate > targetDate) {
+                currentDate.setDate(currentDate.getDate() - 1);
+                daysDifference--;
+            }
+
+            return daysDifference;
+        }
+
+        function addCell(row, text) {
+            const cell = document.createElement('td');
+            cell.textContent = text;
+            row.appendChild(cell);
+        }
+
+        async function loadPlants() {
+            const snapshot = await db.collection('plants').where('uid', '==', currentUser.uid).get();
+            allPlants = [];
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                allPlants.push({
+                    id: doc.id,
+                    name: data.name,
+                    typeId: data.typeId,
+                    typeName: data.typeName,
+                    location: data.location,
+                    wateringFrequency: data.wateringFrequency,
+                    lastWatered: data.lastWatered.toDate(),
+                    nextWatering: data.nextWatering.toDate()
+                });
+            });
+        }
+
+        function renderSummary() {
+            let totalDue = 0;
+            let totalOverdue = 0;
+            allPlants.forEach((plant) => {
+                const days = daysUntil(plant.nextWatering);
+                if (days === 0) {
+                    totalDue++;
+                } else if (days < 0) {
+                    totalOverdue++;
+                }
+            });
+            totalPlants.textContent = allPlants.length;
+            dueToday.textContent = totalDue;
+            overduePlants.textContent = totalOverdue;
+        }
+
+        function renderDueList() {
+            dueList.innerHTML = '';
+            allPlants.forEach((plant) => {
+                if (daysUntil(plant.nextWatering) <= 0) {
+                    const item = document.createElement('li');
+                    item.textContent = plant.name + ' (' + plant.location + ') - ' + statusText(plant);
+                    dueList.appendChild(item);
+                }
+            });
+            if (dueList.children.length === 0) {
+                dueEmpty.style.display = 'block';
+            } else {
+                dueEmpty.style.display = 'none';
+            }
+        }
+
+        function fillFilterDropdowns() {
+            const locations = new Set();
+            const types = new Map();
+            allPlants.forEach((plant) => {
+                locations.add(plant.location);
+                types.set(plant.typeId, plant.typeName);
+            });
+
+            Array.from(locations).sort().forEach((location) => {
+                const option = document.createElement('option');
+                option.value = location;
+                option.textContent = location;
+                filterLocation.appendChild(option);
+            });
+
+        types.forEach((name, id) => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = name;
+            filterType.appendChild(option);
+        });
+    }
+
+    function addButton(parent, label, className, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        if (className !== '') {
+            button.className = className;
+        }
+        button.addEventListener('click', onClick);
+        parent.appendChild(button);
+    }
+
+    function renderTable(plants) {
+        plantRows.innerHTML = '';
+
+        plants.forEach((plant) => {
+            const row = document.createElement('tr');
+            const days = daysUntil(plant.nextWatering);
+            if (days < 0) {
+                row.classList.add('overdue');
+            } else if (days === 0) {
+                row.classList.add('dueToday');
+            }
+
+            addCell(row, plant.name);
+            addCell(row, plant.typeName);
+            addCell(row, plant.location);
+            addCell(row, daysText(plant.wateringFrequency));
+            addCell(row, formatDate(plant.lastWatered));
+            addCell(row, formatDate(plant.nextWatering) + ' (' + statusText(plant) + ')');
+
+            const actions = document.createElement('td');
+            actions.className = 'rowButtons';
+            ['Water today', 'Edit'].forEach((label) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = label;
+                actions.appendChild(button);
+            });
+            addButton(actions, 'Delete', 'deleteButton', () => deletePlant(plant));
+            row.appendChild(actions);
+            plantRows.appendChild(row);
+        });
+
+        if (allPlants.length === 0) {
+            plantsEmpty.textContent = 'No plants to display. Try adding a plant from the management tab.';
+            plantsEmpty.style.display = 'block';
+        } else if (plants.length === 0) {
+            plantsEmpty.textContent = 'No plants match your search/filters.';
+            plantsEmpty.style.display = 'block';
+        } else {
+            plantsEmpty.style.display = 'none';
+        }
+    }
+
+        function applyFilters() {
+            const searchText = searchInput.value;
+            const location = filterLocation.value;
+            const typeId = filterType.value;
+
+            const matches = allPlants.filter((plant) => {
+                if (searchText !== '' && !(plant.name).includes(searchText)) {
+                    return false;
+                }
+                if (location !== '' && plant.location !== location) {
+                    return false;
+                }
+                if (typeId !== '' && plant.typeId !== typeId) {
+                    return false;
+                }
+                    return true;
+            });
+            renderTable(matches);
+        }
+
+        async function deletePlant(plant) {
+            if (!confirm('Delete ' + plant.name + '?')) {
+                return;
+            }
+            try {
+                await db.collection('plants').doc(plant.id).delete();
+                showMessage(viewMessage, plant.name + ' was deleted.', false);
+                await refreshPage();
+            } catch (error) {
+                console.log(error.code, error.message);
+                showMessage(viewMessage, 'Failed to delete plant. Please try again.');
+            }
+        }
+
+        searchInput.addEventListener('input', applyFilters);
+        filterLocation.addEventListener('change', applyFilters);
+        filterType.addEventListener('change', applyFilters);
+
+        filterForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+        })
+
+        filterForm.addEventListener('reset', () => {
+            setTimeout(applyFilters, 0); // setTimeout needed as without it the form applies the previous filters not the cleared filters
+        })
+
+        async function startPage() {
+            try {
+                await loadPlants();
+                renderSummary();
+                renderDueList();
+                fillFilterDropdowns();
+                renderTable(allPlants);
+            } catch (error) {
+                viewMessage.textContent = 'Failed to load your plants. Please try again.';
+                viewMessage.style.color = 'darkRed';
+                console.log(error);
+            }
+        }
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                currentUser = user;
+                startPage();
+            } else {
+                window.location.href = 'login.html';
+            }
+        })
+    </script>
+</body>
+</html>

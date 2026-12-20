@@ -1,0 +1,96 @@
+section {
+    width: 80%;
+    max-width: 70rem;
+    margin: 0px auto 2rem auto;
+}
+
+.stat {
+    background-color: #FFFBE3;
+    border: 2px solid #15370D;
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    color: #26401F;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
+}
+
+.statNumber {
+    display: block;
+    font-size: 2rem;
+    color: #15370D;
+}
+
+#dueList {
+    list-style: none;
+    padding: 0px;
+}
+
+#dueList li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.6rem;
+    background-color: white;
+    color: #26401F;
+}
+
+#dueEmpty, #plantsEmpty {
+    font-style: italic;
+    color: #52704D;
+}
+
+.tableWrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    min-width: 44rem;
+    border-collapse: collapse;
+    background-color: white;
+    color: #26501F;
+}
+
+th, td {
+    text-align: left;
+    padding: 0.6rem 0.7rem;
+    border-bottom: 1px solid #D8D3A0;
+}
+
+th {
+    background-color: #15370D;
+    color: white;
+    font-family: sans-serif;
+    font-size: 0.85rem;
+}
+
+tr.dueToday td {
+    background-color: #FBE3D3;
+}
+tr.overdue td{
+    background-color: #F4D0CB;
+}
+
+.rowButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.rowButtons button {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+    section {
+        width: 100%;
+    }
+}
